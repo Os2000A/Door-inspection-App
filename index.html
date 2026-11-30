@@ -1,0 +1,3358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Fire Door Assistant" />
+  <meta name="description" content="Fire Door Assistant PWA for frame squareness, interactive perimeter gap callouts, BS 8214 / EN 1634 / BS EN 1154 compliance, and 3x ultra-HD PNG report export." />
+  <link id="dynamicManifestLink" rel="manifest" href='data:application/manifest+json,{"name":"Fire%20Door%20Assistant%20%E2%80%94%20BS%208214%20Compliance%20Tool","short_name":"Fire%20Door%20Assistant","start_url":".","display":"standalone","background_color":"#f8fafc","theme_color":"#0f172a"}' />
+  <link id="dynamicAppleIconLink" rel="apple-touch-icon" href="" />
+  <title>Fire Door Assistant — BS 8214 Compliance &amp; Gap Assessment Tool</title>
+
+  <script>
+    // Immediate standalone PWA check before first paint to prevent Install App flash
+    (function () {
+      function detectStandaloneMode() {
+        try {
+          if (window.navigator.standalone === true) return true;
+          if (document.referrer && document.referrer.indexOf('android-app://') === 0) return true;
+          if (window.matchMedia) {
+            if (
+              window.matchMedia('(display-mode: standalone)').matches ||
+              window.matchMedia('(display-mode: fullscreen)').matches ||
+              window.matchMedia('(display-mode: minimal-ui)').matches
+            ) {
+              return true;
+            }
+          }
+          var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+          if (
+            isIOS &&
+            window.navigator.standalone !== false &&
+            window.outerHeight > 0 &&
+            Math.abs(window.outerHeight - window.innerHeight) <= 40
+          ) {
+            return true;
+          }
+        } catch (err) {
+          return false;
+        }
+        return false;
+      }
+
+      window.__isFireDoorStandalone = detectStandaloneMode;
+      if (detectStandaloneMode()) {
+        document.documentElement.classList.add('is-standalone-pwa');
+      }
+    })();
+  </script>
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-soft: #94a3b8;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --green-text: #047857;
+      --green-solid: #059669;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #b45309;
+      --amber-solid: #d97706;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --red-text: #b91c1c;
+      --red-solid: #dc2626;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --blue-text: #1d4ed8;
+      --purple-bg: #f3e8ff;
+      --purple-border: #d8b4fe;
+      --purple-text: #6b21a8;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sticky Top Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding-top: calc(0.7rem + env(safe-area-inset-top));
+      padding-bottom: 0.7rem;
+      padding-left: calc(1rem + env(safe-area-inset-left));
+      padding-right: calc(1rem + env(safe-area-inset-right));
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .header-inner {
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .app-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .version-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.14rem 0.42rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      color: #334155;
+    }
+
+    .app-subtitle {
+      margin: 0.1rem 0 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    /* Buttons & Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.48rem 0.75rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-dark {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .btn-dark:hover {
+      background: #1e293b;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: #334155;
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover {
+      background: var(--surface-alt);
+    }
+
+    /* Hide Install App button automatically when launched in installed standalone/fullscreen PWA mode */
+    html.is-standalone-pwa #installAppBtn,
+    .is-standalone-pwa #installAppBtn {
+      display: none !important;
+    }
+
+    @media all and (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+      #installAppBtn {
+        display: none !important;
+      }
+    }
+
+    .smoke-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-text);
+      padding: 0.45rem 0.72rem;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: all 0.15s ease;
+    }
+
+    .smoke-pill-btn.standard {
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
+      color: #334155;
+    }
+
+    /* Scrollable Main Content */
+    .app-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: 1rem;
+      padding-bottom: calc(2.4rem + env(safe-area-inset-bottom));
+      padding-left: calc(1rem + env(safe-area-inset-left));
+      padding-right: calc(1rem + env(safe-area-inset-right));
+    }
+
+    .main-container {
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    /* Cards & Section Headers */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-desc {
+      margin: 0.2rem 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Segmented Handing Switch */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.38rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Compact Door Label / Location Bar */
+    .door-label-row {
+      margin-bottom: 0.85rem;
+    }
+
+    .label-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-top: 0.3rem;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 0.55rem 2.2rem 0.55rem 0.68rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .clear-label-btn {
+      position: absolute;
+      right: 0.45rem;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .clear-label-btn.visible {
+      display: inline-flex;
+    }
+
+    .clear-label-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    /* Section 1: Frame Inputs Grid */
+    .dim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .dim-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .card {
+        padding: 1.35rem;
+      }
+    }
+
+    .field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .field-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .num-input {
+      width: 100%;
+      padding: 0.55rem 2.3rem 0.55rem 0.65rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .num-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .unit-tag {
+      position: absolute;
+      right: 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-soft);
+      pointer-events: none;
+    }
+
+    /* Live Squareness Bar */
+    .squareness-bar {
+      margin-top: 0.85rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--green-border);
+      background: var(--green-bg);
+      color: var(--green-text);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .squareness-bar.warn {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber-text);
+    }
+
+    .squareness-bar.danger {
+      border-color: var(--red-border);
+      background: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    /* Section 2: Interactive Door Elevation */
+    .diagram-stage {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .door-svg {
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      display: block;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .hit-zone {
+      fill: transparent;
+      cursor: pointer;
+      transition: fill 0.15s ease;
+    }
+
+    .hit-zone:hover {
+      fill: rgba(37, 99, 235, 0.14);
+    }
+
+    .callout-group {
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.85rem;
+    }
+
+    .preset-chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      color: #334155;
+      border-radius: 999px;
+      padding: 0.36rem 0.7rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    /* Recorded Gap Points Header & List */
+    .gap-list-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .gap-list-head-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .gap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .gap-empty {
+      padding: 0.9rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    .gap-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.65rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    @media (min-width: 600px) {
+      .gap-item {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .gap-item-info {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .pin-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pin-pass { background: var(--green-solid); }
+    .pin-fail { background: var(--red-solid); }
+
+    .gap-loc-title {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gap-loc-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+
+    /* Single-line horizontal control strip */
+    .gap-controls {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.28rem;
+      width: 100%;
+    }
+
+    @media (min-width: 600px) {
+      .gap-controls {
+        width: auto;
+        justify-content: flex-end;
+      }
+    }
+
+    .status-pill {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 0.22rem 0.42rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .pill-pass {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
+    }
+
+    .pill-fail {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid var(--red-border);
+    }
+
+    .stepper-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      width: 26px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .step-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .gap-mm-input {
+      width: 50px;
+      height: 28px;
+      text-align: center;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 0.2rem;
+    }
+
+    .pos-cm-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0 0.3rem;
+      height: 28px;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
+    .pos-cm-input {
+      width: 28px;
+      border: none;
+      background: transparent;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #334155;
+      outline: none;
+      padding: 0;
+    }
+
+    .pos-cm-unit {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .del-btn {
+      width: 24px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .del-btn:hover {
+      background: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    /* Section 3: Checklist */
+    .score-pill {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
+    }
+
+    .score-pill.warn {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border-color: var(--amber-border);
+    }
+
+    .q-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .q-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      padding: 0.75rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #fcfcfd;
+    }
+
+    .q-card.na-card {
+      background: #f8fafc;
+      border-color: var(--border-strong);
+    }
+
+    .q-main-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: 100%;
+    }
+
+    .q-text {
+      flex: 1;
+      min-width: 210px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .q-num {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-right: 0.3rem;
+    }
+
+    .yn-group {
+      display: inline-flex;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .yn-btn {
+      min-width: 52px;
+      padding: 0.44rem 0.72rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: #475569;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.14s ease;
+    }
+
+    .yn-btn:active {
+      transform: scale(0.96);
+    }
+
+    .yn-btn.yes-active {
+      background: var(--green-solid);
+      border-color: var(--green-solid);
+      color: #ffffff;
+    }
+
+    .yn-btn.no-active {
+      background: var(--red-solid);
+      border-color: var(--red-solid);
+      color: #ffffff;
+    }
+
+    .yn-btn.na-active {
+      background: #475569;
+      border-color: #475569;
+      color: #ffffff;
+    }
+
+    .na-reason-bar {
+      display: none;
+      flex-direction: column;
+      gap: 0.3rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border-strong);
+      width: 100%;
+    }
+
+    .na-reason-bar.open {
+      display: flex;
+    }
+
+    .na-reason-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .na-neutral-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.14rem 0.48rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      color: #475569;
+    }
+
+    .na-reason-input {
+      width: 100%;
+      padding: 0.48rem 0.65rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .na-reason-input::placeholder {
+      color: var(--text-soft);
+    }
+
+    .na-reason-input:focus {
+      border-color: #64748b;
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.14);
+    }
+
+    /* Section 4: Recommendation Engine */
+    .verdict-banner {
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--green-border);
+      background: var(--green-bg);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+    }
+
+    .verdict-banner.amber {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+    }
+
+    .verdict-banner.red {
+      border-color: var(--red-border);
+      background: var(--red-bg);
+    }
+
+    .verdict-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--green-solid);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .verdict-banner.amber .verdict-icon { background: var(--amber-solid); }
+    .verdict-banner.red .verdict-icon { background: var(--red-solid); }
+
+    .verdict-kicker {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--green-text);
+    }
+
+    .verdict-banner.amber .verdict-kicker { color: var(--amber-text); }
+    .verdict-banner.red .verdict-kicker { color: var(--red-text); }
+
+    .verdict-title {
+      margin: 0.15rem 0 0.25rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .verdict-summary {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #334155;
+      line-height: 1.4;
+    }
+
+    .action-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.9rem;
+    }
+
+    .action-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    .tag-replace {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid var(--red-border);
+    }
+
+    .tag-fix {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border: 1px solid var(--amber-border);
+    }
+
+    .tag-seal {
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      border: 1px solid var(--blue-border);
+    }
+
+    .tag-appendage {
+      background: var(--purple-bg);
+      color: var(--purple-text);
+      border: 1px solid var(--purple-border);
+    }
+
+    .tag-ok {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
+    }
+
+    .findings-header-row {
+      margin: 1rem 0 0.45rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .findings-title {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .sync-actions-btn {
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.25rem 0.58rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: #334155;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.15s ease;
+    }
+
+    .sync-actions-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .sync-actions-btn.is-manual {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    .editable-report-textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text);
+      background: #fcfcfd;
+      resize: vertical;
+      outline: none;
+    }
+
+    .editable-report-textarea:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .opinion-block {
+      margin-top: 0.85rem;
+    }
+
+    .report-footer {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .report-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .std-note {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 1.25rem;
+      box-shadow: 0 24px 38px -10px rgba(0, 0, 0, 0.28);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .install-step-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .install-step-card strong {
+      display: block;
+      margin-bottom: 0.2rem;
+      color: var(--text);
+    }
+
+    .photo-preview-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      padding: 0.45rem;
+      margin-bottom: 0.85rem;
+      text-align: center;
+    }
+
+    .photo-preview-img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .photo-meta-caption {
+      margin-top: 0.45rem;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- STICKY TOP BAR -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="app-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <rect x="5" y="2.5" width="14" height="19" rx="2" stroke="currentColor" stroke-width="2" />
+              <rect x="8" y="5.5" width="8" height="6" rx="0.8" stroke="currentColor" stroke-width="1.3" opacity="0.75" />
+              <circle cx="15.8" cy="14.5" r="1.4" fill="#f59e0b" />
+              <path d="M5 19.5H19" stroke="#38bdf8" stroke-width="1.6" />
+            </svg>
+          </div>
+          <div>
+            <div class="title-row">
+              <h1 class="app-title">Fire Door Assistant</h1>
+              <span class="version-badge">v2.4.3</span>
+            </div>
+            <p class="app-subtitle">Gap measurement &amp; fire safety compliance</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="smokeModeBtn" class="smoke-pill-btn" onclick="toggleSmokeMode()">
+            <span id="smokeModeLabel">Smoke Control (&le;3mm bottom)</span>
+          </button>
+          <button type="button" id="installAppBtn" class="btn btn-primary" onclick="openInstallModal()">Install App</button>
+          <script>
+            // Immediate check right after #installAppBtn is parsed
+            (function () {
+              if (window.__isFireDoorStandalone && window.__isFireDoorStandalone()) {
+                document.documentElement.classList.add('is-standalone-pwa');
+                var btn = document.getElementById('installAppBtn');
+                if (btn) btn.style.setProperty('display', 'none', 'important');
+              }
+            })();
+          </script>
+          <button type="button" class="btn btn-outline" onclick="resetInspector()">Reset</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- SCROLLABLE WORKSPACE -->
+    <main class="app-scroll">
+      <div class="main-container">
+
+        <!-- SECTION 1: FRAME DIMENSIONS & HANDING -->
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">1. Frame Dimensions &amp; Handing</h2>
+              <p class="section-desc">Enter frame opening measurements in millimetres and select hinge side.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Door Handing">
+              <button type="button" id="handLeftBtn" class="seg-btn active" onclick="setHanding('left')">Left Hung</button>
+              <button type="button" id="handRightBtn" class="seg-btn" onclick="setHanding('right')">Right Hung</button>
+            </div>
+          </div>
+
+          <div class="door-label-row">
+            <label class="field-label" for="doorLabelInput">Door Label / Location (optional — shown on downloaded diagram)</label>
+            <div class="label-input-wrap">
+              <input
+                type="text"
+                id="doorLabelInput"
+                class="text-input"
+                maxlength="48"
+                placeholder="e.g. Front Door, Bedroom 1, Kitchen..."
+                oninput="updateDoorLabel(this.value)"
+              />
+              <button
+                type="button"
+                id="clearDoorLabelBtn"
+                class="clear-label-btn"
+                aria-label="Clear door label"
+                onclick="clearDoorLabel()"
+              >&times;</button>
+            </div>
+          </div>
+
+          <div class="dim-grid">
+            <div class="field-box">
+              <label class="field-label" for="topWidthInput">Top Width (mm)</label>
+              <div class="input-wrap">
+                <input type="number" id="topWidthInput" class="num-input" value="826" min="300" max="2500" step="1" oninput="recalculateAll()" />
+                <span class="unit-tag">mm</span>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="bottomWidthInput">Bottom Width (mm)</label>
+              <div class="input-wrap">
+                <input type="number" id="bottomWidthInput" class="num-input" value="826" min="300" max="2500" step="1" oninput="recalculateAll()" />
+                <span class="unit-tag">mm</span>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="hingeLengthInput">Hinge Side Length (mm)</label>
+              <div class="input-wrap">
+                <input type="number" id="hingeLengthInput" class="num-input" value="2040" min="1000" max="3200" step="1" oninput="recalculateAll()" />
+                <span class="unit-tag">mm</span>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="handleLengthInput">Handle Side Length (mm)</label>
+              <div class="input-wrap">
+                <input type="number" id="handleLengthInput" class="num-input" value="2040" min="1000" max="3200" step="1" oninput="recalculateAll()" />
+                <span class="unit-tag">mm</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="squarenessBar" class="squareness-bar">
+            <span>Frame Squareness: Within tolerance (0 mm width delta, 0 mm height delta)</span>
+            <span>Square</span>
+          </div>
+        </section>
+
+        <!-- SECTION 2: INTERACTIVE DOOR ELEVATION & GAP MEASURER -->
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">2. Interactive Door Gap Measurer</h2>
+              <p class="section-desc">Tap any perimeter edge on the diagram or use quick pins. Callout badges show every gap clearly for screenshots &amp; photo exports.</p>
+            </div>
+          </div>
+
+          <div class="diagram-stage">
+            <svg id="doorDiagramSvg" class="door-svg" viewBox="0 0 520 510" role="img" aria-label="Interactive Fire Door Elevation with Gap Callouts">
+              <!-- Optional Custom Door Location / Label Plate (shown when label is entered) -->
+              <g id="svgDoorLabelGroup" style="display: none;">
+                <rect id="svgDoorLabelBg" x="140" y="4" width="240" height="23" rx="6" fill="#0f172a" />
+                <text id="svgDoorLabelText" x="260" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">DOOR LOCATION</text>
+              </g>
+
+              <g id="svgElevationRoot" transform="translate(0, 26)">
+                <!-- Outer Frame -->
+                <rect x="165" y="54" width="190" height="346" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="2" />
+                <!-- Inner Door Panel -->
+                <rect x="179" y="68" width="162" height="326" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+                <!-- Decorative Inner Panel Mouldings -->
+                <rect x="193" y="84" width="134" height="136" rx="2" fill="none" stroke="#cbd5e1" stroke-width="1.2" />
+                <rect x="193" y="236" width="134" height="138" rx="2" fill="none" stroke="#cbd5e1" stroke-width="1.2" />
+
+                <!-- Floor Line -->
+                <line x1="138" y1="400" x2="382" y2="400" stroke="#334155" stroke-width="2.5" stroke-linecap="round" />
+                <text x="140" y="413" font-size="9.5" fill="#64748b" font-family="sans-serif" font-weight="600">Floor</text>
+
+                <!-- Dynamic Handing Elements (Hinges, Handle, Swing Lines) -->
+                <g id="svgHardwareLayer"></g>
+
+                <!-- Dimension Callouts -->
+                <line x1="165" y1="34" x2="355" y2="34" stroke="#64748b" stroke-width="1.1" />
+                <line x1="165" y1="29" x2="165" y2="39" stroke="#64748b" stroke-width="1.1" />
+                <line x1="355" y1="29" x2="355" y2="39" stroke="#64748b" stroke-width="1.1" />
+                <rect x="204" y="24" width="112" height="19" rx="4" fill="#ffffff" stroke="#cbd5e1" />
+                <text id="svgTopDimLabel" x="260" y="37" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a" font-family="monospace">Top: 826 mm</text>
+
+                <line x1="165" y1="428" x2="355" y2="428" stroke="#64748b" stroke-width="1.1" />
+                <line x1="165" y1="423" x2="165" y2="433" stroke="#64748b" stroke-width="1.1" />
+                <line x1="355" y1="423" x2="355" y2="433" stroke="#64748b" stroke-width="1.1" />
+                <rect x="198" y="418" width="124" height="19" rx="4" fill="#ffffff" stroke="#cbd5e1" />
+                <text id="svgBottomDimLabel" x="260" y="431" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a" font-family="monospace">Bottom: 826 mm</text>
+
+                <line x1="145" y1="54" x2="145" y2="400" stroke="#94a3b8" stroke-width="1" />
+                <line x1="141" y1="54" x2="149" y2="54" stroke="#94a3b8" stroke-width="1" />
+                <line x1="141" y1="400" x2="149" y2="400" stroke="#94a3b8" stroke-width="1" />
+                <g transform="translate(133, 227) rotate(-90)">
+                  <rect x="-56" y="-9" width="112" height="18" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+                  <text id="svgLeftDimLabel" x="0" y="3.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155" font-family="monospace">Hinge: 2040 mm</text>
+                </g>
+
+                <line x1="375" y1="54" x2="375" y2="400" stroke="#94a3b8" stroke-width="1" />
+                <line x1="371" y1="54" x2="379" y2="54" stroke="#94a3b8" stroke-width="1" />
+                <line x1="371" y1="400" x2="379" y2="400" stroke="#94a3b8" stroke-width="1" />
+                <g transform="translate(387, 227) rotate(90)">
+                  <rect x="-56" y="-9" width="112" height="18" rx="4" fill="#ffffff" stroke="#e2e8f0" />
+                  <text id="svgRightDimLabel" x="0" y="3.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155" font-family="monospace">Handle: 2040 mm</text>
+                </g>
+
+                <!-- Interactive Click Hit Zones along the 4 Gap Edges -->
+                <rect id="hitTop" class="hit-zone" x="172" y="56" width="176" height="22" rx="4" />
+                <rect id="hitBottom" class="hit-zone" x="172" y="384" width="176" height="22" rx="4" />
+                <rect id="hitLeft" class="hit-zone" x="167" y="68" width="22" height="326" rx="4" />
+                <rect id="hitRight" class="hit-zone" x="331" y="68" width="22" height="326" rx="4" />
+
+                <!-- Dropped Pins & On-Diagram Callout Badges Layer -->
+                <g id="svgCalloutsLayer"></g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Quick Preset Check Points -->
+          <div class="preset-row">
+            <button type="button" class="preset-chip" onclick="addPresetPin('baseHinge30')">+ 30cm Base Hinge</button>
+            <button type="button" class="preset-chip" onclick="addPresetPin('midHinge')">+ Mid Hinge</button>
+            <button type="button" class="preset-chip" onclick="addPresetPin('topRight')">+ Top Right</button>
+            <button type="button" class="preset-chip" onclick="addPresetPin('bottomCentre')">+ Bottom Centre</button>
+            <button type="button" class="preset-chip" onclick="addPresetPin('handleLock')">+ Handle Lock</button>
+          </div>
+
+          <!-- Recorded Gap Points List + Save Report Photo Button -->
+          <div class="gap-list-head">
+            <span class="field-label" style="color: var(--text);">Recorded Gap Points</span>
+            <div class="gap-list-head-right">
+              <span id="gapCountBadge" class="std-note" style="font-family: var(--font-mono);">0 points</span>
+              <button type="button" class="btn btn-primary" style="padding: 0.36rem 0.65rem; font-size: 0.74rem;" onclick="exportReportPhoto()">Save Report Photo</button>
+            </div>
+          </div>
+          <div id="gapLogContainer" class="gap-list"></div>
+        </section>
+
+        <!-- SECTION 3: FIRE SAFETY APPENDAGES CHECKLIST -->
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">3. Fire Safety Appendages Checklist</h2>
+              <p class="section-desc">Answer Yes, No, or N/A (if unable to validate) for each fire-rated requirement.</p>
+            </div>
+            <span id="checklistScoreBadge" class="score-pill">6 / 6 Pass</span>
+          </div>
+
+          <div id="checklist-container" class="q-list">
+            <div class="q-card" id="card-certified" data-qid="certified">
+              <div class="q-main-row">
+                <div class="q-text"><span class="q-num">1.</span>Is the door certified Fire Rated (FD30/FD60)?</div>
+                <div class="yn-group">
+                  <button type="button" id="btn-certified-yes" data-qid="certified" data-ans="yes" class="yn-btn yes-active" onclick="setAnswer('certified', 'yes')">Yes</button>
+                  <button type="button" id="btn-certified-no" data-qid="certified" data-ans="no" class="yn-btn" onclick="setAnswer('certified', 'no')">No</button>
+                  <button type="button" id="btn-certified-na" data-qid="certified" data-ans="na" class="yn-btn" onclick="setAnswer('certified', 'na')">N/A</button>
+                </div>
+              </div>
+              <div id="na-bar-certified" class="na-reason-bar">
+                <div class="na-reason-header">
+                  <span class="na-neutral-pill">Neutral &bull; Cannot Be Validated</span>
+                </div>
+                <input type="text" id="na-input-certified" class="na-reason-input" maxlength="140" placeholder="Specify why N/A or cannot be validated..." oninput="updateNaReason('certified', this.value)" />
+              </div>
+            </div>
+
+            <div class="q-card" id="card-locking" data-qid="locking">
+              <div class="q-main-row">
+                <div class="q-text"><span class="q-num">2.</span>Does it have fire-rated locking and latching mechanisms?</div>
+                <div class="yn-group">
+                  <button type="button" id="btn-locking-yes" data-qid="locking" data-ans="yes" class="yn-btn yes-active" onclick="setAnswer('locking', 'yes')">Yes</button>
+                  <button type="button" id="btn-locking-no" data-qid="locking" data-ans="no" class="yn-btn" onclick="setAnswer('locking', 'no')">No</button>
+                  <button type="button" id="btn-locking-na" data-qid="locking" data-ans="na" class="yn-btn" onclick="setAnswer('locking', 'na')">N/A</button>
+                </div>
+              </div>
+              <div id="na-bar-locking" class="na-reason-bar">
+                <div class="na-reason-header">
+                  <span class="na-neutral-pill">Neutral &bull; Cannot Be Validated</span>
+                </div>
+                <input type="text" id="na-input-locking" class="na-reason-input" maxlength="140" placeholder="Specify why N/A or cannot be validated..." oninput="updateNaReason('locking', this.value)" />
+              </div>
+            </div>
+
+            <div class="q-card" id="card-intumescent" data-qid="intumescent">
+              <div class="q-main-row">
+                <div class="q-text"><span class="q-num">3.</span>Are intumescent strips and cold smoke seals fitted and intact?</div>
+                <div class="yn-group">
+                  <button type="button" id="btn-intumescent-yes" data-qid="intumescent" data-ans="yes" class="yn-btn yes-active" onclick="setAnswer('intumescent', 'yes')">Yes</button>
+                  <button type="button" id="btn-intumescent-no" data-qid="intumescent" data-ans="no" class="yn-btn" onclick="setAnswer('intumescent', 'no')">No</button>
+                  <button type="button" id="btn-intumescent-na" data-qid="intumescent" data-ans="na" class="yn-btn" onclick="setAnswer('intumescent', 'na')">N/A</button>
+                </div>
+              </div>
+              <div id="na-bar-intumescent" class="na-reason-bar">
+                <div class="na-reason-header">
+                  <span class="na-neutral-pill">Neutral &bull; Cannot Be Validated</span>
+                </div>
+                <input type="text" id="na-input-intumescent" class="na-reason-input" maxlength="140" placeholder="Specify why N/A or cannot be validated..." oninput="updateNaReason('intumescent', this.value)" />
+              </div>
+            </div>
+
+            <div class="q-card" id="card-hinges" data-qid="hinges">
+              <div class="q-main-row">
+                <div class="q-text"><span class="q-num">4.</span>Are 3 fire-rated hinges (BS EN 1935 Grade 13) fitted properly with all screws?</div>
+                <div class="yn-group">
+                  <button type="button" id="btn-hinges-yes" data-qid="hinges" data-ans="yes" class="yn-btn yes-active" onclick="setAnswer('hinges', 'yes')">Yes</button>
+                  <button type="button" id="btn-hinges-no" data-qid="hinges" data-ans="no" class="yn-btn" onclick="setAnswer('hinges', 'no')">No</button>
+                  <button type="button" id="btn-hinges-na" data-qid="hinges" data-ans="na" class="yn-btn" onclick="setAnswer('hinges', 'na')">N/A</button>
+                </div>
+              </div>
+              <div id="na-bar-hinges" class="na-reason-bar">
+                <div class="na-reason-header">
+                  <span class="na-neutral-pill">Neutral &bull; Cannot Be Validated</span>
+                </div>
+                <input type="text" id="na-input-hinges" class="na-reason-input" maxlength="140" placeholder="Specify why N/A or cannot be validated..." oninput="updateNaReason('hinges', this.value)" />
+              </div>
+            </div>
+
+            <div class="q-card" id="card-closer" data-qid="closer">
+              <div class="q-main-row">
+                <div class="q-text"><span class="q-num">5.</span>Is a working fire-rated overhead self-closer (BS EN 1154) fitted?</div>
+                <div class="yn-group">
+                  <button type="button" id="btn-closer-yes" data-qid="closer" data-ans="yes" class="yn-btn yes-active" onclick="setAnswer('closer', 'yes')">Yes</button>
+                  <button type="button" id="btn-closer-no" data-qid="closer" data-ans="no" class="yn-btn" onclick="setAnswer('closer', 'no')">No</button>
+                  <button type="button" id="btn-closer-na" data-qid="closer" data-ans="na" class="yn-btn" onclick="setAnswer('closer', 'na')">N/A</button>
+                </div>
+              </div>
+              <div id="na-bar-closer" class="na-reason-bar">
+                <div class="na-reason-header">
+                  <span class="na-neutral-pill">Neutral &bull; Cannot Be Validated</span>
+                </div>
+                <input type="text" id="na-input-closer" class="na-reason-input" maxlength="140" placeholder="Specify why N/A or cannot be validated..." oninput="updateNaReason('closer', this.value)" />
+              </div>
+            </div>
+
+            <div class="q-card" id="card-appendages" data-qid="appendages">
+              <div class="q-main-row">
+                <div class="q-text"><span class="q-num">6.</span>Are all additional fire-rated appendages (letterplates, vision panels, grilles, signage) compliant?</div>
+                <div class="yn-group">
+                  <button type="button" id="btn-appendages-yes" data-qid="appendages" data-ans="yes" class="yn-btn yes-active" onclick="setAnswer('appendages', 'yes')">Yes</button>
+                  <button type="button" id="btn-appendages-no" data-qid="appendages" data-ans="no" class="yn-btn" onclick="setAnswer('appendages', 'no')">No</button>
+                  <button type="button" id="btn-appendages-na" data-qid="appendages" data-ans="na" class="yn-btn" onclick="setAnswer('appendages', 'na')">N/A</button>
+                </div>
+              </div>
+              <div id="na-bar-appendages" class="na-reason-bar">
+                <div class="na-reason-header">
+                  <span class="na-neutral-pill">Neutral &bull; Cannot Be Validated</span>
+                </div>
+                <input type="text" id="na-input-appendages" class="na-reason-input" maxlength="140" placeholder="Specify why N/A or cannot be validated..." oninput="updateNaReason('appendages', this.value)" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: RECOMMENDED ACTION & REPORT EXPORT -->
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">4. Recommended Action &amp; Report Export</h2>
+              <p class="section-desc">Live assessment under BS 8214 / EN 1634 / BS EN 1154 fire door compliance rules.</p>
+            </div>
+          </div>
+
+          <div id="verdictBanner" class="verdict-banner">
+            <div id="verdictIcon" class="verdict-icon">&#10003;</div>
+            <div>
+              <div id="verdictKicker" class="verdict-kicker">COMPLIANT</div>
+              <h3 id="verdictTitle" class="verdict-title">Compliant — No Action Required</h3>
+              <p id="verdictSummary" class="verdict-summary">All recorded gaps, frame dimensions, and fire safety appendages pass inspection.</p>
+            </div>
+          </div>
+
+          <div id="actionTagsRow" class="action-tags"></div>
+
+          <div class="findings-header-row">
+            <label class="findings-title" for="remedialActionsInput">Required Remedial Actions &amp; Findings (Editable):</label>
+            <button type="button" id="syncAutoActionsBtn" class="sync-actions-btn" onclick="syncAutoRemedialActions()">Sync Auto-Actions</button>
+          </div>
+          <textarea
+            id="remedialActionsInput"
+            class="editable-report-textarea"
+            rows="4"
+            placeholder="Required remedial actions and findings..."
+            oninput="onManualRemedialActionsEdit(this.value)"
+          ></textarea>
+
+          <div class="opinion-block">
+            <div class="findings-header-row" style="margin-top: 0;">
+              <label class="findings-title" for="professionalOpinionInput">Professional Opinion / Inspector Notes (Optional):</label>
+            </div>
+            <textarea
+              id="professionalOpinionInput"
+              class="editable-report-textarea"
+              rows="3"
+              placeholder="Add your professional opinion, site observations, or sign-off notes..."
+              oninput="onProfessionalOpinionEdit(this.value)"
+            ></textarea>
+          </div>
+
+          <div class="report-footer">
+            <span class="std-note">Perimeter target: 2–4 mm &bull; Threshold: &le;10 mm (&le;3 mm smoke) &bull; <strong style="font-family: var(--font-mono); color: #0f172a;">Fire Door Assistant v2.4.3</strong></span>
+            <div class="report-btn-group">
+              <button type="button" id="savePhotoBottomBtn" class="btn btn-primary" onclick="exportReportPhoto()">Save Report Photo</button>
+              <button type="button" id="copyReportBtn" class="btn btn-dark" onclick="copyInspectionReport()">Copy Inspection Report</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- INSTALL ON PHONE MODAL -->
+  <div id="installGuideModal" class="modal-backdrop" onclick="if(event.target===this) closeInstallModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">Add Fire Door Assistant to Phone (v2.4.3)</h3>
+        <button type="button" class="btn btn-outline" style="padding: 0.3rem 0.6rem;" onclick="closeInstallModal()">Close</button>
+      </div>
+      <div id="nativePromptContainer" style="display:none; margin-bottom: 0.75rem;">
+        <button type="button" class="btn btn-primary" style="width: 100%; padding: 0.65rem;" onclick="triggerNativeInstall()">Install App Now</button>
+      </div>
+      <div class="install-step-card">
+        <strong>iPhone (Safari)</strong>
+        1. Open this page via an HTTPS link in <b>Safari</b>.<br />
+        2. Tap the <b>Share</b> icon (square with upward arrow) at the bottom.<br />
+        3. Scroll down and tap <b>Add to Home Screen</b>, then tap <b>Add</b>.
+      </div>
+      <div class="install-step-card" style="margin-bottom: 0;">
+        <strong>Android (Chrome)</strong>
+        1. Open this page in <b>Chrome</b>.<br />
+        2. Tap the <b>three-dot menu</b> in the top-right corner.<br />
+        3. Tap <b>Install app</b> or <b>Add to Home screen</b> and confirm.
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO REPORT PREVIEW MODAL -->
+  <div id="photoPreviewModal" class="modal-backdrop" onclick="if(event.target===this) closePhotoModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">3&times; Ultra-HD Inspection Photo</h3>
+        <button type="button" class="btn btn-outline" style="padding: 0.3rem 0.6rem;" onclick="closePhotoModal()">Close</button>
+      </div>
+      <p class="section-desc" style="margin-bottom: 0.65rem;">Rendered at 3&times; scale (4860px wide) for sharp printing and zooming. Tap <b>Share / Save Image</b> for your Camera Roll or <b>Download PNG</b>.</p>
+      <div class="photo-preview-wrap">
+        <img id="exportedPhotoImg" class="photo-preview-img" alt="Fire Door Inspection Diagram and Adjustments Sheet" />
+        <div id="exportedPhotoDimensions" class="photo-meta-caption">4860 &times; ... px (3&times; Ultra-HD PNG)</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="sharePhotoModalBtn" class="btn btn-primary" onclick="shareGeneratedPhoto()">Share / Save Image</button>
+        <a id="downloadPhotoLink" class="btn btn-dark" download="fire-door-assistant-v2.4.3-3x.png" href="#">Download PNG</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. APP STATE & COMPLIANCE CONSTANTS
+    // =========================================================
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const STORAGE_KEY = 'fire_door_assistant_state_v2_4_3';
+    const LEGACY_STORAGE_KEY = 'fire_door_inspector_state_v2_4_2';
+
+    const CHECKLIST_RULES = [
+      {
+        id: 'certified',
+        label: 'Door certified Fire Rated (FD30/FD60)',
+        remedialTag: 'Replace Uncertified Door',
+        remedialDetail: 'Door is not verified as FD30/FD60 fire-rated — replace with a certified fire door assembly.'
+      },
+      {
+        id: 'locking',
+        label: 'Fire-rated locking and latching mechanisms fitted',
+        remedialTag: 'Fit / Replace Fire-Rated Latch & Lock',
+        remedialDetail: 'Fire-rated locking/latching hardware missing or non-compliant — fit/replace with fire-rated latch/lock.'
+      },
+      {
+        id: 'intumescent',
+        label: 'Intumescent strips and cold smoke seals fitted and intact',
+        remedialTag: 'Fit / Replace Intumescent & Smoke Seals',
+        remedialDetail: 'Intumescent strips and/or cold smoke seals missing or damaged — fit/replace continuous fire & smoke seals.'
+      },
+      {
+        id: 'hinges',
+        label: '3 fire-rated hinges (BS EN 1935 Grade 13) fitted with all screws',
+        remedialTag: 'Fit 3x BS EN 1935 Grade 13 Hinges',
+        remedialDetail: 'Fewer than 3 compliant fire-rated hinges (BS EN 1935 Grade 13) or missing fixings — fit 3x Grade 13 hinges with full screws.'
+      },
+      {
+        id: 'closer',
+        label: 'Working fire-rated overhead self-closer (BS EN 1154) fitted',
+        remedialTag: 'Fit / Replace Overhead Self-Closer (BS EN 1154)',
+        remedialDetail: 'Working fire-rated overhead self-closer (BS EN 1154) missing or failing to close/latch — fit/replace and adjust closer.'
+      },
+      {
+        id: 'appendages',
+        label: 'Additional fire-rated appendages (letterplates, vision panels, grilles, signage) compliant',
+        remedialTag: 'Remediate Non-Compliant Appendages',
+        remedialDetail: 'One or more door appendages (letterplate, vision panel, grille, or fire door signage) are non-compliant — rectify or remove/replace.'
+      }
+    ];
+
+    const state = {
+      doorLabel: '',
+      handing: 'left',
+      topWidth: 826,
+      bottomWidth: 826,
+      hingeLength: 2040,
+      handleLength: 2040,
+      smokeControl: true,
+      pins: [],
+      answers: {
+        certified: 'yes',
+        locking: 'yes',
+        intumescent: 'yes',
+        hinges: 'yes',
+        closer: 'yes',
+        appendages: 'yes'
+      },
+      naReasons: {
+        certified: '',
+        locking: '',
+        intumescent: '',
+        hinges: '',
+        closer: '',
+        appendages: ''
+      },
+      remedialText: '',
+      remedialManualEdit: false,
+      professionalOpinion: ''
+    };
+
+    let deferredInstallPrompt = null;
+    let lastExportedDataUrl = '';
+    let lastExportedBlob = null;
+    let lastExportedFilename = 'fire-door-assistant-v2.4.3-3x.png';
+
+    // =========================================================
+    // 2. PWA STANDALONE DETECTION, STORAGE & INSTALL SUPPORT
+    // =========================================================
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+
+    function normalizeAnswerValue(val) {
+      if (val === true || val === 'yes') return 'yes';
+      if (val === false || val === 'no') return 'no';
+      if (val === 'na') return 'na';
+      return 'yes';
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') return;
+
+        if (typeof saved.doorLabel === 'string') state.doorLabel = saved.doorLabel;
+        if (saved.handing === 'left' || saved.handing === 'right') state.handing = saved.handing;
+        if (typeof saved.topWidth === 'number') state.topWidth = saved.topWidth;
+        if (typeof saved.bottomWidth === 'number') state.bottomWidth = saved.bottomWidth;
+        if (typeof saved.hingeLength === 'number') state.hingeLength = saved.hingeLength;
+        if (typeof saved.handleLength === 'number') state.handleLength = saved.handleLength;
+        if (typeof saved.smokeControl === 'boolean') state.smokeControl = saved.smokeControl;
+        if (Array.isArray(saved.pins)) state.pins = saved.pins;
+        if (saved.answers && typeof saved.answers === 'object') {
+          Object.keys(state.answers).forEach((k) => {
+            if (k in saved.answers) {
+              state.answers[k] = normalizeAnswerValue(saved.answers[k]);
+            }
+          });
+        }
+        if (saved.naReasons && typeof saved.naReasons === 'object') {
+          Object.keys(state.naReasons).forEach((k) => {
+            if (typeof saved.naReasons[k] === 'string') {
+              state.naReasons[k] = saved.naReasons[k];
+            }
+          });
+        }
+        if (typeof saved.remedialText === 'string') state.remedialText = saved.remedialText;
+        if (typeof saved.remedialManualEdit === 'boolean') state.remedialManualEdit = saved.remedialManualEdit;
+        if (typeof saved.professionalOpinion === 'string') state.professionalOpinion = saved.professionalOpinion;
+
+        const labelInput = document.getElementById('doorLabelInput');
+        if (labelInput) labelInput.value = state.doorLabel;
+        document.getElementById('topWidthInput').value = state.topWidth;
+        document.getElementById('bottomWidthInput').value = state.bottomWidth;
+        document.getElementById('hingeLengthInput').value = state.hingeLength;
+        document.getElementById('handleLengthInput').value = state.handleLength;
+        document.getElementById('handLeftBtn').classList.toggle('active', state.handing === 'left');
+        document.getElementById('handRightBtn').classList.toggle('active', state.handing === 'right');
+
+        const opinionEl = document.getElementById('professionalOpinionInput');
+        if (opinionEl) opinionEl.value = state.professionalOpinion;
+      } catch (e) {
+        // Ignore invalid persisted state
+      }
+    }
+
+    function isRunningAsInstalledWebApp() {
+      try {
+        if (window.__isFireDoorStandalone && window.__isFireDoorStandalone()) return true;
+        if (window.navigator.standalone === true) return true;
+        if (document.referrer && document.referrer.indexOf('android-app://') === 0) return true;
+        if (
+          window.matchMedia &&
+          (window.matchMedia('(display-mode: standalone)').matches ||
+            window.matchMedia('(display-mode: fullscreen)').matches ||
+            window.matchMedia('(display-mode: minimal-ui)').matches)
+        ) {
+          return true;
+        }
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        if (
+          isIOS &&
+          window.navigator.standalone !== false &&
+          window.outerHeight > 0 &&
+          Math.abs(window.outerHeight - window.innerHeight) <= 40
+        ) {
+          return true;
+        }
+      } catch (e) {
+        return false;
+      }
+      return false;
+    }
+
+    function updateInstallButtonVisibility() {
+      const standalone = isRunningAsInstalledWebApp();
+      if (standalone) {
+        document.documentElement.classList.add('is-standalone-pwa');
+      } else {
+        document.documentElement.classList.remove('is-standalone-pwa');
+      }
+      const btn = document.getElementById('installAppBtn');
+      if (!btn) return;
+      if (standalone) {
+        btn.style.setProperty('display', 'none', 'important');
+      } else {
+        btn.style.removeProperty('display');
+      }
+    }
+
+    function setupPwaMetadata() {
+      updateInstallButtonVisibility();
+
+      window.addEventListener('pageshow', updateInstallButtonVisibility);
+      window.addEventListener('resize', updateInstallButtonVisibility);
+      document.addEventListener('visibilitychange', updateInstallButtonVisibility);
+
+      if (window.matchMedia) {
+        ['(display-mode: standalone)', '(display-mode: fullscreen)', '(display-mode: minimal-ui)'].forEach((query) => {
+          const mq = window.matchMedia(query);
+          if (mq && mq.addEventListener) {
+            mq.addEventListener('change', updateInstallButtonVisibility);
+          } else if (mq && mq.addListener) {
+            mq.addListener(updateInstallButtonVisibility);
+          }
+        });
+      }
+
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="112" fill="#0f172a"/>
+          <rect x="128" y="64" width="256" height="384" rx="24" fill="none" stroke="#ffffff" stroke-width="26"/>
+          <rect x="176" y="118" width="160" height="120" rx="12" fill="none" stroke="#94a3b8" stroke-width="14"/>
+          <circle cx="328" cy="296" r="24" fill="#f59e0b"/>
+          <line x1="128" y1="416" x2="384" y2="416" stroke="#38bdf8" stroke-width="22"/>
+        </svg>`;
+        const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const appleIconLink = document.getElementById('dynamicAppleIconLink');
+        if (appleIconLink) appleIconLink.href = iconDataUrl;
+      } catch (e) {
+        // Ignore icon injection errors
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtonVisibility();
+      const container = document.getElementById('nativePromptContainer');
+      if (container) container.style.display = 'block';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.documentElement.classList.add('is-standalone-pwa');
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.style.setProperty('display', 'none', 'important');
+      closeInstallModal();
+    });
+
+    function openInstallModal() {
+      document.getElementById('installGuideModal').classList.add('open');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('installGuideModal').classList.remove('open');
+    }
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('nativePromptContainer').style.display = 'none';
+      closeInstallModal();
+    }
+
+    // =========================================================
+    // 3. DOOR LABEL, HANDING, SMOKE MODE & FRAME DIMENSIONS
+    // =========================================================
+    function updateDoorLabel(rawVal) {
+      state.doorLabel = (rawVal || '').slice(0, 48);
+      syncDoorLabelUI();
+      saveStateToStorage();
+    }
+
+    function clearDoorLabel() {
+      state.doorLabel = '';
+      const input = document.getElementById('doorLabelInput');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      syncDoorLabelUI();
+      saveStateToStorage();
+    }
+
+    function syncDoorLabelUI() {
+      const trimmed = (state.doorLabel || '').trim();
+      const clearBtn = document.getElementById('clearDoorLabelBtn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('visible', trimmed.length > 0);
+      }
+
+      const svg = document.getElementById('doorDiagramSvg');
+      const labelGroup = document.getElementById('svgDoorLabelGroup');
+      const labelBg = document.getElementById('svgDoorLabelBg');
+      const labelText = document.getElementById('svgDoorLabelText');
+      const elevationRoot = document.getElementById('svgElevationRoot');
+
+      if (!svg || !labelGroup || !labelBg || !labelText || !elevationRoot) return;
+
+      if (trimmed.length > 0) {
+        const displayStr = trimmed.toUpperCase();
+        labelText.textContent = displayStr;
+        const boxW = Math.max(168, Math.min(476, displayStr.length * 8.2 + 34));
+        labelBg.setAttribute('x', String(260 - boxW / 2));
+        labelBg.setAttribute('width', String(boxW));
+        labelGroup.style.display = 'inline';
+        elevationRoot.setAttribute('transform', 'translate(0, 26)');
+        svg.setAttribute('viewBox', '0 0 520 510');
+      } else {
+        labelGroup.style.display = 'none';
+        elevationRoot.setAttribute('transform', 'translate(0, 0)');
+        svg.setAttribute('viewBox', '0 0 520 485');
+      }
+    }
+
+    function getSanitizedExportFilename() {
+      const trimmed = (state.doorLabel || '').trim();
+      const datePart = new Date().toISOString().slice(0, 10);
+      if (!trimmed) {
+        return `fire-door-assistant-v2.4.3-3x.png`;
+      }
+      const slug = trimmed
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 36);
+      return slug ? `fire-door-assistant-${slug}-${datePart}.png` : `fire-door-assistant-v2.4.3-3x.png`;
+    }
+
+    function toggleSmokeMode() {
+      state.smokeControl = !state.smokeControl;
+      updateSmokeButtonUI();
+      recalculateAll();
+    }
+
+    function updateSmokeButtonUI() {
+      const btn = document.getElementById('smokeModeBtn');
+      const lbl = document.getElementById('smokeModeLabel');
+      if (state.smokeControl) {
+        btn.classList.remove('standard');
+        lbl.innerHTML = 'Smoke Control (&le;3mm bottom)';
+      } else {
+        btn.classList.add('standard');
+        lbl.innerHTML = 'Standard Bottom (&le;10mm)';
+      }
+    }
+
+    function setHanding(side) {
+      state.handing = side;
+      document.getElementById('handLeftBtn').classList.toggle('active', side === 'left');
+      document.getElementById('handRightBtn').classList.toggle('active', side === 'right');
+      recalculateAll();
+    }
+
+    function updateSquarenessAndLabels() {
+      state.topWidth = Math.max(300, parseFloat(document.getElementById('topWidthInput').value) || 826);
+      state.bottomWidth = Math.max(300, parseFloat(document.getElementById('bottomWidthInput').value) || 826);
+      state.hingeLength = Math.max(1000, parseFloat(document.getElementById('hingeLengthInput').value) || 2040);
+      state.handleLength = Math.max(1000, parseFloat(document.getElementById('handleLengthInput').value) || 2040);
+
+      document.getElementById('svgTopDimLabel').textContent = `Top: ${state.topWidth} mm`;
+      document.getElementById('svgBottomDimLabel').textContent = `Bottom: ${state.bottomWidth} mm`;
+
+      if (state.handing === 'left') {
+        document.getElementById('svgLeftDimLabel').textContent = `Hinge: ${state.hingeLength} mm`;
+        document.getElementById('svgRightDimLabel').textContent = `Handle: ${state.handleLength} mm`;
+      } else {
+        document.getElementById('svgLeftDimLabel').textContent = `Handle: ${state.handleLength} mm`;
+        document.getElementById('svgRightDimLabel').textContent = `Hinge: ${state.hingeLength} mm`;
+      }
+
+      const widthDiff = Math.abs(state.topWidth - state.bottomWidth);
+      const heightDiff = Math.abs(state.hingeLength - state.handleLength);
+      const maxDiff = Math.max(widthDiff, heightDiff);
+
+      const bar = document.getElementById('squarenessBar');
+      bar.classList.remove('warn', 'danger');
+
+      if (maxDiff > 8) {
+        bar.classList.add('danger');
+        bar.innerHTML = `<span>Frame Squareness: Out of square (${widthDiff} mm width delta, ${heightDiff} mm height delta)</span><span>Replace / Re-hang</span>`;
+      } else if (maxDiff > 3) {
+        bar.classList.add('warn');
+        bar.innerHTML = `<span>Frame Squareness: Out-of-square variance (${widthDiff} mm width delta, ${heightDiff} mm height delta)</span><span>Adjust Alignment</span>`;
+      } else {
+        bar.innerHTML = `<span>Frame Squareness: Within tolerance (${widthDiff} mm width delta, ${heightDiff} mm height delta)</span><span>Square</span>`;
+      }
+    }
+
+    // =========================================================
+    // 4. INTERACTIVE DOOR SVG, PINS & GAP MEASUREMENT LOG
+    // =========================================================
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      return el;
+    }
+
+    function renderSvgHardware() {
+      const layer = document.getElementById('svgHardwareLayer');
+      if (!layer) return;
+      layer.innerHTML = '';
+
+      const isLeft = state.handing === 'left';
+      const hingeX = isLeft ? 174 : 340;
+      const handleX = isLeft ? 327 : 193;
+      const hingeYs = [96, 226, 356];
+
+      hingeYs.forEach((hy) => {
+        layer.appendChild(createSvgEl('rect', {
+          x: hingeX,
+          y: hy - 11,
+          width: 6,
+          height: 22,
+          rx: 1.5,
+          fill: '#475569',
+          stroke: '#0f172a',
+          'stroke-width': 1
+        }));
+      });
+
+      // Handle & Escutcheon
+      layer.appendChild(createSvgEl('rect', {
+        x: handleX - 4,
+        y: 222,
+        width: 8,
+        height: 28,
+        rx: 2,
+        fill: '#94a3b8',
+        stroke: '#334155',
+        'stroke-width': 1
+      }));
+      layer.appendChild(createSvgEl('circle', {
+        cx: handleX,
+        cy: 230,
+        r: 3.5,
+        fill: '#f59e0b',
+        stroke: '#0f172a',
+        'stroke-width': 1
+      }));
+
+      // Dashed Opening Swing Triangle
+      const swingPath = isLeft
+        ? 'M 179 68 L 341 231 L 179 394'
+        : 'M 341 68 L 179 231 L 341 394';
+      layer.appendChild(createSvgEl('path', {
+        d: swingPath,
+        fill: 'none',
+        stroke: '#94a3b8',
+        'stroke-width': 1,
+        'stroke-dasharray': '4 4'
+      }));
+    }
+
+    function isPinCompliant(pin) {
+      if (pin.edge === 'bottom') {
+        const maxBottom = state.smokeControl ? 3.0 : 10.0;
+        return pin.gapMm >= 0 && pin.gapMm <= maxBottom;
+      }
+      return pin.gapMm >= 2.0 && pin.gapMm <= 4.0;
+    }
+
+    function describePinLocation(pin) {
+      const avgWidthCm = Math.round(((state.topWidth + state.bottomWidth) / 2) / 10);
+      const sideLengthMm =
+        (pin.edge === 'left' && state.handing === 'left') || (pin.edge === 'right' && state.handing === 'right')
+          ? state.hingeLength
+          : state.handleLength;
+      const sideHeightCm = Math.round(sideLengthMm / 10);
+
+      if (pin.edge === 'top') {
+        const cm = Math.round(pin.ratio * avgWidthCm);
+        const refSide = state.handing === 'left' ? 'hinge' : 'handle';
+        return {
+          title: `Top Head (${cm}cm from ${refSide})`,
+          shortLabel: `Top ${cm}cm`,
+          cmValue: cm,
+          maxCm: avgWidthCm,
+          unitHint: `cm from ${refSide}`
+        };
+      }
+
+      if (pin.edge === 'bottom') {
+        const cm = Math.round(pin.ratio * avgWidthCm);
+        const refSide = state.handing === 'left' ? 'hinge' : 'handle';
+        return {
+          title: `Bottom Threshold (${cm}cm from ${refSide})`,
+          shortLabel: `Btm ${cm}cm`,
+          cmValue: cm,
+          maxCm: avgWidthCm,
+          unitHint: `cm from ${refSide}`
+        };
+      }
+
+      const isHingeEdge =
+        (pin.edge === 'left' && state.handing === 'left') ||
+        (pin.edge === 'right' && state.handing === 'right');
+      const edgeName = isHingeEdge ? 'Hinge Side' : 'Handle Side';
+      const cmFromFloor = Math.round((1 - pin.ratio) * sideHeightCm);
+      return {
+        title: `${edgeName} (${cmFromFloor}cm from floor)`,
+        shortLabel: `${isHingeEdge ? 'Hinge' : 'Handle'} ${cmFromFloor}cm`,
+        cmValue: cmFromFloor,
+        maxCm: sideHeightCm,
+        unitHint: 'cm from floor'
+      };
+    }
+
+    function getPinCoords(pin) {
+      if (pin.edge === 'top') {
+        return { x: 179 + pin.ratio * 162, y: 68 };
+      }
+      if (pin.edge === 'bottom') {
+        return { x: 179 + pin.ratio * 162, y: 394 };
+      }
+      if (pin.edge === 'left') {
+        return { x: 179, y: 68 + pin.ratio * 326 };
+      }
+      return { x: 341, y: 68 + pin.ratio * 326 };
+    }
+
+    function renderSvgCallouts() {
+      const layer = document.getElementById('svgCalloutsLayer');
+      if (!layer) return;
+      layer.innerHTML = '';
+
+      state.pins.forEach((pin, idx) => {
+        const pass = isPinCompliant(pin);
+        const color = pass ? '#059669' : '#dc2626';
+        const bgColor = pass ? '#ecfdf5' : '#fef2f2';
+        const pt = getPinCoords(pin);
+        const loc = describePinLocation(pin);
+
+        const group = createSvgEl('g', { class: 'callout-group' });
+        group.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const inp = document.getElementById(`gap-input-${pin.id}`);
+          if (inp) {
+            inp.focus();
+            inp.select();
+          }
+        });
+
+        let bx = 14;
+        let by = pt.y - 14;
+        let anchorX = pt.x;
+        let anchorY = pt.y;
+        const badgeW = 104;
+        const badgeH = 26;
+
+        if (pin.edge === 'left') {
+          bx = 12;
+          by = Math.max(46, Math.min(392, pt.y - 13));
+        } else if (pin.edge === 'right') {
+          bx = 404;
+          by = Math.max(46, Math.min(392, pt.y - 13));
+        } else if (pin.edge === 'top') {
+          bx = Math.max(130, Math.min(286, pt.x - badgeW / 2));
+          by = 2;
+        } else if (pin.edge === 'bottom') {
+          bx = Math.max(130, Math.min(286, pt.x - badgeW / 2));
+          by = 452;
+        }
+
+        const lineEndX = pin.edge === 'left' ? bx + badgeW : (pin.edge === 'right' ? bx : bx + badgeW / 2);
+        const lineEndY = pin.edge === 'top' ? by + badgeH : (pin.edge === 'bottom' ? by : by + badgeH / 2);
+
+        group.appendChild(createSvgEl('line', {
+          x1: anchorX,
+          y1: anchorY,
+          x2: lineEndX,
+          y2: lineEndY,
+          stroke: color,
+          'stroke-width': 1.5,
+          'stroke-dasharray': '2.5 2'
+        }));
+
+        group.appendChild(createSvgEl('circle', {
+          cx: anchorX,
+          cy: anchorY,
+          r: 5.5,
+          fill: color,
+          stroke: '#ffffff',
+          'stroke-width': 1.8
+        }));
+
+        group.appendChild(createSvgEl('rect', {
+          x: bx,
+          y: by,
+          width: badgeW,
+          height: badgeH,
+          rx: 6,
+          fill: bgColor,
+          stroke: color,
+          'stroke-width': 1.4
+        }));
+
+        const textEl = createSvgEl('text', {
+          x: bx + badgeW / 2,
+          y: by + 16.5,
+          'text-anchor': 'middle',
+          'font-size': '9.5',
+          'font-weight': '700',
+          fill: color,
+          'font-family': 'monospace'
+        });
+        textEl.textContent = `#${idx + 1} ${pin.gapMm}mm (${loc.cmValue}cm)`;
+        group.appendChild(textEl);
+
+        layer.appendChild(group);
+      });
+    }
+
+    function addGapPin(edge, ratio, defaultGap = 3.0) {
+      const clampedRatio = Math.max(0.02, Math.min(0.98, ratio));
+      const newPin = {
+        id: 'pin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        edge,
+        ratio: clampedRatio,
+        gapMm: defaultGap
+      };
+      state.pins.push(newPin);
+      recalculateAll();
+    }
+
+    function addPresetPin(presetKey) {
+      const isLeft = state.handing === 'left';
+      const hingeEdge = isLeft ? 'left' : 'right';
+      const handleEdge = isLeft ? 'right' : 'left';
+      const sideH = state.hingeLength || 2040;
+      const ratio30cm = Math.max(0.05, Math.min(0.95, 1 - 300 / sideH));
+
+      if (presetKey === 'baseHinge30') {
+        addGapPin(hingeEdge, ratio30cm, 3.0);
+      } else if (presetKey === 'midHinge') {
+        addGapPin(hingeEdge, 0.5, 3.0);
+      } else if (presetKey === 'topRight') {
+        addGapPin('top', 0.85, 3.0);
+      } else if (presetKey === 'bottomCentre') {
+        addGapPin('bottom', 0.5, state.smokeControl ? 3.0 : 5.0);
+      } else if (presetKey === 'handleLock') {
+        addGapPin(handleEdge, 0.5, 3.0);
+      }
+    }
+
+    function bindSvgHitZones() {
+      const svg = document.getElementById('doorDiagramSvg');
+      if (!svg) return;
+
+      function clientToSvgLocal(clientX, clientY) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return { x: 260, y: 230 };
+        const transformed = pt.matrixTransform(ctm.inverse());
+        const offsetY = (state.doorLabel || '').trim().length > 0 ? 26 : 0;
+        return { x: transformed.x, y: transformed.y - offsetY };
+      }
+
+      const zones = [
+        { id: 'hitTop', edge: 'top' },
+        { id: 'hitBottom', edge: 'bottom' },
+        { id: 'hitLeft', edge: 'left' },
+        { id: 'hitRight', edge: 'right' }
+      ];
+
+      zones.forEach(({ id, edge }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const p = clientToSvgLocal(e.clientX, e.clientY);
+          const ratio = (edge === 'top' || edge === 'bottom')
+            ? (p.x - 179) / 162
+            : (p.y - 68) / 326;
+          addGapPin(edge, ratio, 3.0);
+        });
+      });
+    }
+
+    function stepPinGap(pinId, delta) {
+      const pin = state.pins.find(p => p.id === pinId);
+      if (!pin) return;
+      pin.gapMm = Math.max(0, Math.min(30, Math.round((pin.gapMm + delta) * 10) / 10));
+      recalculateAll();
+    }
+
+    function updatePinGapValue(pinId, rawVal) {
+      const pin = state.pins.find(p => p.id === pinId);
+      if (!pin) return;
+      const num = parseFloat(rawVal);
+      if (!isNaN(num)) {
+        pin.gapMm = Math.max(0, Math.min(30, Math.round(num * 10) / 10));
+        recalculateAll();
+      }
+    }
+
+    function updatePinPositionCm(pinId, rawCm) {
+      const pin = state.pins.find(p => p.id === pinId);
+      if (!pin) return;
+      const cmVal = parseFloat(rawCm);
+      if (isNaN(cmVal)) return;
+
+      const loc = describePinLocation(pin);
+      const clampedCm = Math.max(0, Math.min(loc.maxCm, cmVal));
+      if (pin.edge === 'top' || pin.edge === 'bottom') {
+        pin.ratio = loc.maxCm > 0 ? clampedCm / loc.maxCm : 0.5;
+      } else {
+        pin.ratio = loc.maxCm > 0 ? 1 - clampedCm / loc.maxCm : 0.5;
+      }
+      recalculateAll();
+    }
+
+    function deletePin(pinId) {
+      state.pins = state.pins.filter(p => p.id !== pinId);
+      recalculateAll();
+    }
+
+    function renderGapLog() {
+      const container = document.getElementById('gapLogContainer');
+      const countBadge = document.getElementById('gapCountBadge');
+      if (!container || !countBadge) return;
+
+      countBadge.textContent = `${state.pins.length} ${state.pins.length === 1 ? 'point' : 'points'}`;
+
+      if (state.pins.length === 0) {
+        container.innerHTML = `<div class="gap-empty">No gap points recorded yet. Tap any perimeter edge on the door diagram above or select a quick preset chip.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.pins.map((pin, idx) => {
+        const pass = isPinCompliant(pin);
+        const loc = describePinLocation(pin);
+        const targetText = pin.edge === 'bottom'
+          ? `Threshold target: ≤${state.smokeControl ? '3.0' : '10.0'} mm`
+          : 'Perimeter target: 2.0 – 4.0 mm';
+
+        return `
+          <div class="gap-item">
+            <div class="gap-item-info">
+              <span class="pin-badge ${pass ? 'pin-pass' : 'pin-fail'}">${idx + 1}</span>
+              <div style="min-width:0;">
+                <div class="gap-loc-title">${loc.title}</div>
+                <div class="gap-loc-sub">${targetText}</div>
+              </div>
+            </div>
+            <div class="gap-controls">
+              <span class="status-pill ${pass ? 'pill-pass' : 'pill-fail'}">${pass ? 'Pass' : 'Fail'}</span>
+              <div class="stepper-group">
+                <button type="button" class="step-btn" aria-label="Decrease gap" onclick="stepPinGap('${pin.id}', -0.5)">&minus;</button>
+                <input
+                  id="gap-input-${pin.id}"
+                  type="number"
+                  class="gap-mm-input"
+                  step="0.5"
+                  min="0"
+                  max="30"
+                  value="${pin.gapMm}"
+                  onchange="updatePinGapValue('${pin.id}', this.value)"
+                />
+                <button type="button" class="step-btn" aria-label="Increase gap" onclick="stepPinGap('${pin.id}', 0.5)">+</button>
+              </div>
+              <div class="pos-cm-wrap" title="Distance in cm">
+                <input
+                  type="number"
+                  class="pos-cm-input"
+                  min="0"
+                  max="${loc.maxCm}"
+                  value="${loc.cmValue}"
+                  onchange="updatePinPositionCm('${pin.id}', this.value)"
+                />
+                <span class="pos-cm-unit">cm</span>
+              </div>
+              <button type="button" class="del-btn" aria-label="Remove point" onclick="deletePin('${pin.id}')">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 5. FIRE SAFETY APPENDAGES CHECKLIST (YES / NO / N/A)
+    // =========================================================
+    function setAnswer(id, value) {
+      if (!id || !(id in state.answers)) return;
+      state.answers[id] = normalizeAnswerValue(value);
+      recalculateAll();
+      if (state.answers[id] === 'na') {
+        const naInput = document.getElementById(`na-input-${id}`);
+        if (naInput) {
+          setTimeout(() => naInput.focus(), 20);
+        }
+      }
+    }
+
+    function bindChecklistDelegation() {
+      const container = document.getElementById('checklist-container');
+      if (!container) return;
+      container.addEventListener('click', (e) => {
+        const btn = e.target.closest('.yn-btn');
+        if (!btn) return;
+        const qid = btn.getAttribute('data-qid');
+        const ans = btn.getAttribute('data-ans');
+        if (qid && ans) {
+          setAnswer(qid, ans);
+        }
+      });
+    }
+
+    function updateNaReason(id, value) {
+      state.naReasons[id] = (value || '').slice(0, 140);
+      saveStateToStorage();
+    }
+
+    function syncChecklistUI() {
+      let yesCount = 0;
+      let naCount = 0;
+      let noCount = 0;
+
+      CHECKLIST_RULES.forEach((rule) => {
+        const val = normalizeAnswerValue(state.answers[rule.id]);
+        if (val === 'yes') yesCount++;
+        else if (val === 'na') naCount++;
+        else noCount++;
+
+        const cardEl = document.getElementById(`card-${rule.id}`);
+        if (cardEl) cardEl.classList.toggle('na-card', val === 'na');
+
+        const yesBtn = document.getElementById(`btn-${rule.id}-yes`);
+        const noBtn = document.getElementById(`btn-${rule.id}-no`);
+        const naBtn = document.getElementById(`btn-${rule.id}-na`);
+        if (yesBtn) yesBtn.className = `yn-btn ${val === 'yes' ? 'yes-active' : ''}`;
+        if (noBtn) noBtn.className = `yn-btn ${val === 'no' ? 'no-active' : ''}`;
+        if (naBtn) naBtn.className = `yn-btn ${val === 'na' ? 'na-active' : ''}`;
+
+        const naBar = document.getElementById(`na-bar-${rule.id}`);
+        const naInput = document.getElementById(`na-input-${rule.id}`);
+        if (naBar) naBar.classList.toggle('open', val === 'na');
+        if (naInput && document.activeElement !== naInput) {
+          naInput.value = state.naReasons[rule.id] || '';
+        }
+      });
+
+      const scoreBadge = document.getElementById('checklistScoreBadge');
+      if (scoreBadge) {
+        const applicableTotal = CHECKLIST_RULES.length - naCount;
+        scoreBadge.textContent = naCount > 0
+          ? `${yesCount} / ${applicableTotal} Pass (${naCount} N/A)`
+          : `${yesCount} / ${CHECKLIST_RULES.length} Pass`;
+        scoreBadge.classList.toggle('warn', noCount > 0);
+      }
+    }
+
+    // =========================================================
+    // 6. COMPLIANCE, EDITABLE REMEDIAL ACTIONS & OPINION
+    // =========================================================
+    function evaluateCompliance() {
+      const findings = [];
+      const primaryActions = new Set();
+      const remedialTags = [];
+
+      const widthDiff = Math.abs(state.topWidth - state.bottomWidth);
+      const heightDiff = Math.abs(state.hingeLength - state.handleLength);
+      const maxFrameDiff = Math.max(widthDiff, heightDiff);
+
+      // Only 'no' triggers failure; 'na' is neutral and excluded from faults
+      if (state.answers.certified === 'no') {
+        primaryActions.add('Replace Door');
+        remedialTags.push({ label: CHECKLIST_RULES[0].remedialTag, cls: 'tag-replace' });
+        findings.push(CHECKLIST_RULES[0].remedialDetail);
+      }
+
+      const failedAppendages = CHECKLIST_RULES.slice(1).filter(item => state.answers[item.id] === 'no');
+      if (failedAppendages.length > 0) {
+        primaryActions.add('Attach / Replace Appendages');
+        failedAppendages.forEach(item => {
+          remedialTags.push({ label: item.remedialTag, cls: 'tag-appendage' });
+          findings.push(item.remedialDetail);
+        });
+      }
+
+      if (maxFrameDiff > 8) {
+        primaryActions.add('Replace Door');
+        remedialTags.push({ label: 'Replace Door / Re-hang Frame (Out of Square)', cls: 'tag-replace' });
+        findings.push(`Frame is significantly out of square (${widthDiff} mm width delta, ${heightDiff} mm height delta) — replace door/frame assembly.`);
+      } else if (maxFrameDiff > 3) {
+        primaryActions.add('Fix the Door Up');
+        remedialTags.push({ label: 'Fix the Door Up (Adjust Frame / Hinges)', cls: 'tag-fix' });
+        findings.push(`Frame shows out-of-square variance (${widthDiff} mm width delta, ${heightDiff} mm height delta) — adjust hinges/frame alignment.`);
+      }
+
+      const maxBottomAllowed = state.smokeControl ? 3.0 : 10.0;
+      let hasSevereGap = false;
+      let hasFixableGap = false;
+      let hasThresholdGapIssue = false;
+
+      state.pins.forEach((pin, idx) => {
+        const loc = describePinLocation(pin).title;
+        if (pin.edge === 'bottom') {
+          if (pin.gapMm > maxBottomAllowed) {
+            hasThresholdGapIssue = true;
+            findings.push(`#${idx + 1} (${loc}): ${pin.gapMm} mm bottom gap exceeds ${maxBottomAllowed} mm limit${state.smokeControl ? ' for smoke control' : ''} — add drop down seal.`);
+          }
+        } else {
+          if (pin.gapMm > 6.0) {
+            hasSevereGap = true;
+            findings.push(`#${idx + 1} (${loc}): ${pin.gapMm} mm gap is severely oversized (>6 mm) — replace door.`);
+          } else if (pin.gapMm < 2.0) {
+            hasFixableGap = true;
+            findings.push(`#${idx + 1} (${loc}): ${pin.gapMm} mm gap is tighter than the 2–4 mm target — plane/ease edge and reseal.`);
+          } else if (pin.gapMm > 4.0) {
+            hasFixableGap = true;
+            findings.push(`#${idx + 1} (${loc}): ${pin.gapMm} mm gap is wider than the 2–4 mm target — adjust hinges/lipping to bring within 2–4 mm.`);
+          }
+        }
+      });
+
+      if (hasSevereGap) {
+        primaryActions.add('Replace Door');
+        remedialTags.push({ label: 'Replace Door (Oversized Gap >6mm)', cls: 'tag-replace' });
+      }
+      if (hasFixableGap && !primaryActions.has('Replace Door')) {
+        primaryActions.add('Fix the Door Up');
+        remedialTags.push({ label: 'Fix the Door Up (Adjust Perimeter Gaps)', cls: 'tag-fix' });
+      }
+      if (hasThresholdGapIssue && !primaryActions.has('Replace Door')) {
+        primaryActions.add('Add Drop Down Seal');
+        remedialTags.push({ label: 'Add Drop Down Seal', cls: 'tag-seal' });
+      }
+
+      if (primaryActions.has('Replace Door')) {
+        primaryActions.delete('Fix the Door Up');
+        primaryActions.delete('Add Drop Down Seal');
+      }
+
+      if (state.pins.length === 0) {
+        findings.push('No perimeter gap measurements recorded yet — tap the door diagram above to log gaps.');
+      }
+
+      return {
+        actions: Array.from(primaryActions),
+        remedialTags,
+        findings
+      };
+    }
+
+    function formatAutoFindingsText(findings) {
+      return findings.map(f => `• ${f}`).join('\n');
+    }
+
+    function autoGrowTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(92, el.scrollHeight + 2) + 'px';
+    }
+
+    function onManualRemedialActionsEdit(val) {
+      state.remedialText = val;
+      state.remedialManualEdit = true;
+      updateSyncButtonUI();
+      autoGrowTextarea(document.getElementById('remedialActionsInput'));
+      saveStateToStorage();
+    }
+
+    function syncAutoRemedialActions() {
+      const { findings } = evaluateCompliance();
+      state.remedialManualEdit = false;
+      state.remedialText = formatAutoFindingsText(findings);
+      const textarea = document.getElementById('remedialActionsInput');
+      if (textarea) {
+        textarea.value = state.remedialText;
+        autoGrowTextarea(textarea);
+      }
+      updateSyncButtonUI();
+      saveStateToStorage();
+    }
+
+    function onProfessionalOpinionEdit(val) {
+      state.professionalOpinion = val;
+      autoGrowTextarea(document.getElementById('professionalOpinionInput'));
+      saveStateToStorage();
+    }
+
+    function updateSyncButtonUI() {
+      const btn = document.getElementById('syncAutoActionsBtn');
+      if (!btn) return;
+      if (state.remedialManualEdit) {
+        btn.classList.add('is-manual');
+        btn.textContent = 'Edited • Sync Auto-Actions';
+      } else {
+        btn.classList.remove('is-manual');
+        btn.textContent = 'Sync Auto-Actions';
+      }
+    }
+
+    function getFinalRemedialLines() {
+      const raw = (state.remedialText || '').trim();
+      if (!raw) {
+        return ['No remedial actions specified.'];
+      }
+      return raw
+        .split(/\r?\n/)
+        .map(line => line.replace(/^[•\-*]\s*/, '').trim())
+        .filter(Boolean);
+    }
+
+    function renderRecommendations() {
+      const { actions, remedialTags, findings } = evaluateCompliance();
+      const banner = document.getElementById('verdictBanner');
+      const icon = document.getElementById('verdictIcon');
+      const kicker = document.getElementById('verdictKicker');
+      const title = document.getElementById('verdictTitle');
+      const summary = document.getElementById('verdictSummary');
+      const tagsRow = document.getElementById('actionTagsRow');
+      const remedialTextarea = document.getElementById('remedialActionsInput');
+      const opinionTextarea = document.getElementById('professionalOpinionInput');
+
+      banner.classList.remove('amber', 'red');
+
+      if (actions.length === 0) {
+        icon.innerHTML = '&#10003;';
+        kicker.textContent = 'COMPLIANT';
+        title.textContent = 'Compliant — No Action Required';
+        summary.textContent = state.pins.length > 0
+          ? 'All recorded perimeter gaps, frame measurements, and validated fire safety appendages meet BS 8214 / EN 1634 / BS EN 1154 tolerances.'
+          : 'All validated fire-rated appendages and frame dimensions pass. Record perimeter gap points above to complete full verification.';
+        tagsRow.innerHTML = `<span class="action-tag tag-ok">Compliant — No Action Required</span>`;
+      } else if (actions.includes('Replace Door')) {
+        banner.classList.add('red');
+        icon.innerHTML = '!';
+        kicker.textContent = 'NON-COMPLIANT';
+        title.textContent = actions.join(' + ');
+        summary.textContent = 'Door replacement is recommended based on certification or gap/frame severity, alongside any required hardware items below.';
+      } else {
+        banner.classList.add('amber');
+        icon.innerHTML = '!';
+        kicker.textContent = 'ACTION RECOMMENDED';
+        title.textContent = actions.join(' • ');
+        summary.textContent = 'Complete the specific remedial actions listed below to bring the fire door into full compliance.';
+      }
+
+      if (remedialTags.length > 0) {
+        tagsRow.innerHTML = remedialTags.map(t => `<span class="action-tag ${t.cls}">${t.label}</span>`).join('');
+      }
+
+      if (!state.remedialManualEdit) {
+        state.remedialText = formatAutoFindingsText(findings);
+      }
+
+      if (remedialTextarea && document.activeElement !== remedialTextarea) {
+        remedialTextarea.value = state.remedialText;
+        autoGrowTextarea(remedialTextarea);
+      }
+
+      if (opinionTextarea && document.activeElement !== opinionTextarea) {
+        opinionTextarea.value = state.professionalOpinion || '';
+        autoGrowTextarea(opinionTextarea);
+      }
+
+      updateSyncButtonUI();
+    }
+
+    // =========================================================
+    // 7. 3x ULTRA-HD REPORT PHOTO PNG EXPORTER (4860px WIDE)
+    // =========================================================
+    function wrapLogicalLines(ctx, text, maxLogicalWidth) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let current = '';
+      for (let i = 0; i < words.length; i++) {
+        const test = current ? current + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width > maxLogicalWidth && current) {
+          lines.push(current);
+          current = words[i];
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    function drawLogicalRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function serializeHighDpiSvgDataUrl(svgEl, renderW, renderH) {
+      const serializer = new XMLSerializer();
+      const clone = svgEl.cloneNode(true);
+      const vb = svgEl.getAttribute('viewBox') || '0 0 520 485';
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      clone.setAttribute('viewBox', vb);
+      clone.setAttribute('width', String(renderW));
+      clone.setAttribute('height', String(renderH));
+      const svgString = serializer.serializeToString(clone);
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+    }
+
+    async function exportReportPhoto() {
+      const svgEl = document.getElementById('doorDiagramSvg');
+      const { actions, remedialTags } = evaluateCompliance();
+      const trimmedLabel = (state.doorLabel || '').trim();
+      const hasCustomLabel = trimmedLabel.length > 0;
+      const finalRemedialLines = getFinalRemedialLines();
+      const trimmedOpinion = (state.professionalOpinion || '').trim();
+      const hasOpinion = trimmedOpinion.length > 0;
+
+      const SCALE = 3;
+      const LOGICAL_W = 1620;
+      const pad = 78;
+      const innerW = LOGICAL_W - pad * 2;
+
+      const measureCanvas = document.createElement('canvas');
+      const mctx = measureCanvas.getContext('2d');
+
+      // Measure checklist rows (including optional N/A justification sublines)
+      const checklistLayout = CHECKLIST_RULES.map((rule, idx) => {
+        const status = normalizeAnswerValue(state.answers[rule.id]);
+        const naReason = status === 'na' ? (state.naReasons[rule.id] || '').trim() : '';
+        mctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const qLines = wrapLogicalLines(mctx, `${idx + 1}. ${rule.label}`, innerW - 220);
+        mctx.font = '500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const reasonLines = naReason ? wrapLogicalLines(mctx, `N/A Reason: ${naReason}`, innerW - 240) : [];
+        const rowH = Math.max(44, qLines.length * 30 + reasonLines.length * 26 + (reasonLines.length > 0 ? 14 : 10));
+        return { rule, idx, status, naReason, qLines, reasonLines, rowH };
+      });
+      const checklistCardH = 84 + checklistLayout.reduce((acc, r) => acc + r.rowH + 10, 0);
+
+      // Measure final remedial action lines
+      mctx.font = '500 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const wrappedFindings = finalRemedialLines.map(item => wrapLogicalLines(mctx, item, innerW - 88));
+      const findingsBlockHeight = wrappedFindings.reduce((acc, lines) => acc + lines.length * 35 + 16, 0);
+
+      // Measure optional professional opinion block
+      let wrappedOpinionParas = [];
+      let opinionCardH = 0;
+      if (hasOpinion) {
+        mctx.font = '500 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        wrappedOpinionParas = trimmedOpinion
+          .split(/\r?\n/)
+          .map(p => (p.trim() ? wrapLogicalLines(mctx, p.trim(), innerW - 64) : ['']));
+        const opinionTextH = wrappedOpinionParas.reduce((acc, lines) => acc + lines.length * 33 + 10, 0);
+        opinionCardH = 88 + opinionTextH;
+      }
+
+      // Measure action tag pills
+      mctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const pillPadX = 20;
+      const pillGap = 12;
+      const pillH = 40;
+      const pillRows = [];
+      let curRow = [];
+      let curRowW = 0;
+      remedialTags.forEach(tag => {
+        const pillW = Math.ceil(mctx.measureText(tag.label).width + pillPadX * 2);
+        if (curRow.length > 0 && curRowW + pillGap + pillW > innerW - 56) {
+          pillRows.push(curRow);
+          curRow = [{ ...tag, pillW }];
+          curRowW = pillW;
+        } else {
+          curRow.push({ ...tag, pillW });
+          curRowW += (curRow.length > 1 ? pillGap : 0) + pillW;
+        }
+      });
+      if (curRow.length > 0) pillRows.push(curRow);
+      const pillsSectionH = pillRows.length > 0 ? pillRows.length * (pillH + 10) + 12 : 0;
+
+      const headerH = hasCustomLabel ? 174 : 148;
+      const diagramCardH = hasCustomLabel ? 915 : 880;
+      const metaCardH = 114;
+      const verdictCardH = 146 + pillsSectionH;
+      const listCardH = findingsBlockHeight + 98;
+      const LOGICAL_H =
+        headerH +
+        36 +
+        diagramCardH +
+        28 +
+        metaCardH +
+        28 +
+        checklistCardH +
+        28 +
+        verdictCardH +
+        32 +
+        listCardH +
+        (hasOpinion ? 28 + opinionCardH : 0) +
+        72;
+
+      const pixelW = Math.round(LOGICAL_W * SCALE);
+      const pixelH = Math.round(LOGICAL_H * SCALE);
+
+      const vbH = hasCustomLabel ? 510 : 485;
+      const svgRasterW = 2970;
+      const svgRasterH = Math.round((vbH / 520) * svgRasterW);
+      const svgDataUrl = serializeHighDpiSvgDataUrl(svgEl, svgRasterW, svgRasterH);
+
+      const svgImg = new Image();
+      svgImg.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(SCALE, SCALE);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // Header Bar
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, LOGICAL_W, headerH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('FIRE DOOR ASSISTANT — BS 8214 INSPECTION REPORT', pad, 62);
+
+        const dateStr = new Date().toLocaleString([], {
+          year: 'numeric',
+          month: 'short',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        if (hasCustomLabel) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '700 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(`Door Location: ${trimmedLabel}`, pad, 104);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '500 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(
+            `${state.handing === 'left' ? 'Left Hung' : 'Right Hung'}   •   ${state.smokeControl ? 'Smoke Control (≤3mm bottom)' : 'Standard Threshold (≤10mm)'}   •   ${dateStr}`,
+            pad,
+            142
+          );
+        } else {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '500 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(
+            `${state.handing === 'left' ? 'Left Hung' : 'Right Hung'}   •   ${state.smokeControl ? 'Smoke Control (≤3mm bottom)' : 'Standard Threshold (≤10mm)'}   •   ${dateStr}`,
+            pad,
+            110
+          );
+        }
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 20px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`3× ULTRA-HD (${pixelW}×${pixelH}px)`, LOGICAL_W - pad, 62);
+        ctx.textAlign = 'left';
+
+        // Diagram Card
+        let y = headerH + 36;
+        ctx.fillStyle = '#ffffff';
+        drawLogicalRoundRect(ctx, pad, y, innerW, diagramCardH, 22);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const logicalDrawW = 900;
+        const logicalDrawH = (vbH / 520) * logicalDrawW;
+        const logicalDrawX = (LOGICAL_W - logicalDrawW) / 2;
+        const logicalDrawY = y + (diagramCardH - logicalDrawH) / 2;
+        ctx.drawImage(svgImg, logicalDrawX, logicalDrawY, logicalDrawW, logicalDrawH);
+
+        // Frame & Summary Card
+        y += diagramCardH + 28;
+        ctx.fillStyle = '#ffffff';
+        drawLogicalRoundRect(ctx, pad, y, innerW, metaCardH, 18);
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const yesCount = CHECKLIST_RULES.filter(r => state.answers[r.id] === 'yes').length;
+        const naCount = CHECKLIST_RULES.filter(r => state.answers[r.id] === 'na').length;
+        const applicableTotal = CHECKLIST_RULES.length - naCount;
+        const checklistSummaryLabel = naCount > 0
+          ? `${yesCount} / ${applicableTotal} Pass (${naCount} N/A)`
+          : `${yesCount} / ${CHECKLIST_RULES.length} Pass`;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 25px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(
+          `Frame Opening:  Top ${state.topWidth} mm   |   Bottom ${state.bottomWidth} mm   |   Hinge Side ${state.hingeLength} mm   |   Handle Side ${state.handleLength} mm`,
+          pad + 28,
+          y + 46
+        );
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(
+          `Fire Safety Appendages: ${checklistSummaryLabel}   •   Recorded Gap Points: ${state.pins.length}`,
+          pad + 28,
+          y + 84
+        );
+
+        // Checklist Card (Yes / No / N/A + N/A Reason)
+        y += metaCardH + 28;
+        ctx.fillStyle = '#ffffff';
+        drawLogicalRoundRect(ctx, pad, y, innerW, checklistCardH, 20);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 25px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('Fire Safety Appendages Checklist:', pad + 28, y + 46);
+
+        let rowY = y + 72;
+        checklistLayout.forEach((item) => {
+          ctx.fillStyle = item.status === 'na' ? '#f8fafc' : '#fcfcfd';
+          drawLogicalRoundRect(ctx, pad + 24, rowY, innerW - 48, item.rowH, 12);
+          ctx.fill();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          // Status Pill on right side of row
+          const pillW = 104;
+          const pillBoxH = 30;
+          const pillX = pad + innerW - 38 - pillW;
+          const pillY = rowY + 8;
+
+          let pBg = '#ecfdf5', pBorder = '#a7f3d0', pTxt = '#047857', pLabel = 'YES';
+          if (item.status === 'no') {
+            pBg = '#fef2f2'; pBorder = '#fecaca'; pTxt = '#b91c1c'; pLabel = 'NO';
+          } else if (item.status === 'na') {
+            pBg = '#f1f5f9'; pBorder = '#cbd5e1'; pTxt = '#475569'; pLabel = 'N/A';
+          }
+
+          ctx.fillStyle = pBg;
+          drawLogicalRoundRect(ctx, pillX, pillY, pillW, pillBoxH, 15);
+          ctx.fill();
+          ctx.strokeStyle = pBorder;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = pTxt;
+          ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(pLabel, pillX + pillW / 2, pillY + 21);
+          ctx.textAlign = 'left';
+
+          // Question text
+          let qLineY = rowY + 29;
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          item.qLines.forEach((ql) => {
+            ctx.fillText(ql, pad + 40, qLineY);
+            qLineY += 30;
+          });
+
+          // N/A Reason sub-lines
+          if (item.reasonLines.length > 0) {
+            ctx.fillStyle = '#475569';
+            ctx.font = 'italic 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            item.reasonLines.forEach((rl) => {
+              ctx.fillText(rl, pad + 56, qLineY + 2);
+              qLineY += 26;
+            });
+          }
+
+          rowY += item.rowH + 10;
+        });
+
+        // Verdict Banner Card
+        y += checklistCardH + 28;
+        const isRed = actions.includes('Replace Door');
+        const isAmber = actions.length > 0 && !isRed;
+
+        ctx.fillStyle = isRed ? '#fef2f2' : (isAmber ? '#fffbeb' : '#ecfdf5');
+        drawLogicalRoundRect(ctx, pad, y, innerW, verdictCardH, 20);
+        ctx.fill();
+        ctx.strokeStyle = isRed ? '#fca5a5' : (isAmber ? '#fcd34d' : '#6ee7b7');
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = isRed ? '#b91c1c' : (isAmber ? '#b45309' : '#047857');
+        ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(
+          isRed ? 'NON-COMPLIANT — REPLACEMENT / ACTION REQUIRED' : (isAmber ? 'ACTION RECOMMENDED (BS 8214 / EN 1634)' : 'COMPLIANT — PASS'),
+          pad + 28,
+          y + 42
+        );
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const verdictHeadline = actions.length === 0 ? 'Compliant — No Action Required' : actions.join('  •  ');
+        ctx.fillText(verdictHeadline, pad + 28, y + 88);
+
+        let badgeStartY = y + 114;
+        ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        pillRows.forEach((row) => {
+          let bx = pad + 28;
+          row.forEach((pill) => {
+            let fillCol = '#ecfdf5', strokeCol = '#a7f3d0', txtCol = '#047857';
+            if (pill.cls === 'tag-replace') {
+              fillCol = '#fee2e2'; strokeCol = '#fca5a5'; txtCol = '#991b1b';
+            } else if (pill.cls === 'tag-fix') {
+              fillCol = '#fef3c7'; strokeCol = '#fcd34d'; txtCol = '#92400e';
+            } else if (pill.cls === 'tag-seal') {
+              fillCol = '#dbeafe'; strokeCol = '#93c5fd'; txtCol = '#1e40af';
+            } else if (pill.cls === 'tag-appendage') {
+              fillCol = '#f3e8ff'; strokeCol = '#d8b4fe'; txtCol = '#6b21a8';
+            }
+
+            ctx.fillStyle = fillCol;
+            drawLogicalRoundRect(ctx, bx, badgeStartY, pill.pillW, pillH, 20);
+            ctx.fill();
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            ctx.fillStyle = txtCol;
+            ctx.fillText(pill.label, bx + pillPadX, badgeStartY + 27);
+            bx += pill.pillW + pillGap;
+          });
+          badgeStartY += pillH + 10;
+        });
+
+        // Required Remedial Actions & Findings Card
+        y += verdictCardH + 32;
+        ctx.fillStyle = '#ffffff';
+        drawLogicalRoundRect(ctx, pad, y, innerW, listCardH, 20);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('Required Remedial Actions & Findings:', pad + 28, y + 48);
+
+        let textY = y + 92;
+        wrappedFindings.forEach((lines) => {
+          ctx.fillStyle = isRed ? '#dc2626' : (isAmber ? '#d97706' : '#059669');
+          ctx.beginPath();
+          ctx.arc(pad + 38, textY - 8, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '500 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          lines.forEach((ln) => {
+            ctx.fillText(ln, pad + 58, textY);
+            textY += 35;
+          });
+          textY += 16;
+        });
+
+        // Optional Professional Opinion / Inspector Notes Card
+        if (hasOpinion) {
+          y += listCardH + 28;
+          ctx.fillStyle = '#ffffff';
+          drawLogicalRoundRect(ctx, pad, y, innerW, opinionCardH, 20);
+          ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 25px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText('Professional Opinion / Inspector Notes:', pad + 28, y + 46);
+
+          let opY = y + 86;
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '500 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          wrappedOpinionParas.forEach((lines) => {
+            lines.forEach((ln) => {
+              ctx.fillText(ln, pad + 28, opY);
+              opY += 33;
+            });
+            opY += 10;
+          });
+        }
+
+        ctx.restore();
+
+        lastExportedDataUrl = canvas.toDataURL('image/png');
+        lastExportedFilename = getSanitizedExportFilename();
+        const previewImg = document.getElementById('exportedPhotoImg');
+        const dlLink = document.getElementById('downloadPhotoLink');
+        const dimCaption = document.getElementById('exportedPhotoDimensions');
+
+        previewImg.src = lastExportedDataUrl;
+        dlLink.href = lastExportedDataUrl;
+        dlLink.setAttribute('download', lastExportedFilename);
+        dimCaption.textContent = `${pixelW} × ${pixelH} px (3× Ultra-HD PNG)${hasCustomLabel ? ' • ' + trimmedLabel : ''}`;
+
+        canvas.toBlob((blob) => {
+          lastExportedBlob = blob;
+          document.getElementById('photoPreviewModal').classList.add('open');
+        }, 'image/png');
+      };
+
+      svgImg.src = svgDataUrl;
+    }
+
+    async function shareGeneratedPhoto() {
+      const filename = lastExportedFilename || getSanitizedExportFilename();
+      const trimmedLabel = (state.doorLabel || '').trim();
+      if (lastExportedBlob && navigator.share && navigator.canShare) {
+        try {
+          const file = new File([lastExportedBlob], filename, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: trimmedLabel ? `Fire Door Assistant — ${trimmedLabel}` : 'Fire Door Assistant — BS 8214 Report (v2.4.3)',
+              text: trimmedLabel
+                ? `Fire Door Assistant (${trimmedLabel}): measurements, perimeter gaps, and required adjustments.`
+                : 'Fire Door Assistant: measurements, perimeter gaps, and required adjustments.'
+            });
+            return;
+          }
+        } catch (err) {
+          // Fallback to direct download link
+        }
+      }
+      const link = document.getElementById('downloadPhotoLink');
+      if (link) link.click();
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photoPreviewModal').classList.remove('open');
+    }
+
+    // =========================================================
+    // 8. MASTER RECALCULATE, PLAIN-TEXT REPORT COPY & RESET
+    // =========================================================
+    function recalculateAll() {
+      syncDoorLabelUI();
+      updateSquarenessAndLabels();
+      renderSvgHardware();
+      renderSvgCallouts();
+      renderGapLog();
+      syncChecklistUI();
+      renderRecommendations();
+      saveStateToStorage();
+    }
+
+    function copyInspectionReport() {
+      const { actions, remedialTags } = evaluateCompliance();
+      const trimmedLabel = (state.doorLabel || '').trim();
+      const finalRemedialLines = getFinalRemedialLines();
+      const trimmedOpinion = (state.professionalOpinion || '').trim();
+      const verdictText = actions.length === 0
+        ? 'Compliant — No Action Required'
+        : `${actions.join(', ')} (${remedialTags.map(t => t.label).join('; ')})`;
+
+      const checklistTextLines = CHECKLIST_RULES.map((rule) => {
+        const ans = normalizeAnswerValue(state.answers[rule.id]);
+        if (ans === 'na') {
+          const reason = (state.naReasons[rule.id] || '').trim();
+          return `  - ${rule.label}: N/A${reason ? ` (Reason: ${reason})` : ''}`;
+        }
+        return `  - ${rule.label}: ${ans === 'yes' ? 'YES' : 'NO'}`;
+      });
+
+      const lines = [
+        'FIRE DOOR ASSISTANT — BS 8214 ASSESSMENT REPORT (v2.4.3)',
+        ...(trimmedLabel ? [`Door Location / Label: ${trimmedLabel}`] : []),
+        `Handing: ${state.handing === 'left' ? 'Left Hung' : 'Right Hung'} | Smoke Control: ${state.smokeControl ? 'Yes (≤3mm bottom)' : 'No (≤10mm bottom)'}`,
+        `Frame Opening: Top ${state.topWidth}mm, Bottom ${state.bottomWidth}mm, Hinge Side ${state.hingeLength}mm, Handle Side ${state.handleLength}mm`,
+        '',
+        'RECORDED GAP POINTS:',
+        ...(state.pins.length > 0
+          ? state.pins.map((p, i) => `  #${i + 1} ${describePinLocation(p).title}: ${p.gapMm}mm (${isPinCompliant(p) ? 'PASS' : 'FAIL'})`)
+          : ['  None recorded']),
+        '',
+        'FIRE SAFETY APPENDAGES CHECKLIST:',
+        ...checklistTextLines,
+        '',
+        `RECOMMENDED ACTION: ${verdictText}`,
+        ...finalRemedialLines.map(f => `  * ${f}`),
+        ...(trimmedOpinion ? ['', 'PROFESSIONAL OPINION / INSPECTOR NOTES:', `  ${trimmedOpinion.replace(/\r?\n/g, '\n  ')}`] : [])
+      ];
+
+      const reportStr = lines.join('\n');
+      const textarea = document.createElement('textarea');
+      textarea.value = reportStr;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        // Fallback ignored
+      }
+      document.body.removeChild(textarea);
+
+      const btn = document.getElementById('copyReportBtn');
+      const orig = btn.textContent;
+      btn.textContent = 'Copied Report!';
+      setTimeout(() => { btn.textContent = orig; }, 2000);
+    }
+
+    function resetInspector() {
+      state.doorLabel = '';
+      state.handing = 'left';
+      state.topWidth = 826;
+      state.bottomWidth = 826;
+      state.hingeLength = 2040;
+      state.handleLength = 2040;
+      state.smokeControl = true;
+      state.pins = [];
+      state.answers = {
+        certified: 'yes',
+        locking: 'yes',
+        intumescent: 'yes',
+        hinges: 'yes',
+        closer: 'yes',
+        appendages: 'yes'
+      };
+      state.naReasons = {
+        certified: '',
+        locking: '',
+        intumescent: '',
+        hinges: '',
+        closer: '',
+        appendages: ''
+      };
+      state.remedialText = '';
+      state.remedialManualEdit = false;
+      state.professionalOpinion = '';
+
+      const labelInput = document.getElementById('doorLabelInput');
+      if (labelInput) labelInput.value = '';
+      document.getElementById('topWidthInput').value = 826;
+      document.getElementById('bottomWidthInput').value = 826;
+      document.getElementById('hingeLengthInput').value = 2040;
+      document.getElementById('handleLengthInput').value = 2040;
+      document.getElementById('handLeftBtn').classList.add('active');
+      document.getElementById('handRightBtn').classList.remove('active');
+      const opinionEl = document.getElementById('professionalOpinionInput');
+      if (opinionEl) opinionEl.value = '';
+      updateSmokeButtonUI();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+      } catch (e) {}
+
+      recalculateAll();
+    }
+
+    // =========================================================
+    // 9. INITIALIZATION
+    // =========================================================
+    function initApp() {
+      loadStateFromStorage();
+      setupPwaMetadata();
+      bindSvgHitZones();
+      bindChecklistDelegation();
+      updateSmokeButtonUI();
+      recalculateAll();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
